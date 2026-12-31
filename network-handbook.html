@@ -10,7 +10,7 @@ pre{background:#1e293b;color:#e2e8f0;padding:14px;border-radius:8px;overflow-x:a
 code{background:#e8eef7;padding:1px 5px;border-radius:4px;font-family:Consolas,monospace}
 h2{border-bottom:2px solid #2563eb;padding-bottom:4px;margin-top:32px}
 details{background:#fff3cd;padding:10px;border-radius:8px}
-</style></head><body><div class="tabs"><button class="tab active" onclick="show(0)">eNSP 命令</button><button class="tab" onclick="show(1)">PT 命令</button><button class="tab" onclick="show(2)">课后习题</button></div><section class="page active"><h1>eNSP 基础命令（简单版）</h1>
+</style></head><body><div style="display:flex;justify-content:space-between;align-items:center"><span>版本 v1.1.0</span><button class="tab" onclick="checkUpdate()">检查更新</button></div><div id="upd"></div><div class="tabs"><button class="tab active" onclick="show(0)">eNSP 命令</button><button class="tab" onclick="show(1)">PT 命令</button><button class="tab" onclick="show(2)">课后习题</button></div><section class="page active"><h1>eNSP 基础命令（简单版）</h1>
 <p>记住：命令后面空一格，再跟参数。记不住就敲 <code>?</code> 看提示，按 <code>Tab</code> 补全。</p>
 <h2>进出和改名</h2>
 <pre>system-view        进系统视图：&lt;Huawei&gt; 变成 [Huawei]
@@ -286,5 +286,11 @@ ip nat inside source list 1 interface gigabitEthernet0/1 overload
 <p>第 4 题：<code>ospf 1 router-id 1.1.1.1</code> → <code>area 0</code> → <code>network 12.1.1.0 0.0.0.255</code>、<code>network 1.1.1.1 0.0.0.0</code>，其余两台照此。进程号改 2 邻居不受影响（进程号只在本机有效）；ID 和 R1 一样邻居建不起来或反复震荡（ID 必须唯一）。</p>
 <p>第 5 题：①接口 IP 写了网段地址 <code>.0</code>，要写具体 IP 如 <code>12.1.1.1</code>；②接口被 <code>shutdown</code> 关了，要 <code>undo shutdown</code>；③区域写了 1，邻居是 0，要改成 <code>area 0</code>；④反掩码写成了正掩码 <code>255.255.255.0</code>，要写 <code>0.0.0.255</code>；⑤ID 和 R2 重了，要改成不重复的。</p>
 </details></section>
-<script>function show(n){document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===n));document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i===n));window.scrollTo(0,0)}</script>
+<script>function show(n){document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===n));document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i===n));window.scrollTo(0,0)}async function checkUpdate(){const el=document.getElementById('upd');el.textContent='正在检查…';
+try{const r=await fetch('https://raw.githubusercontent.com/ya-shua/network-command-handbook/main/network-handbook.html?t='+Date.now());
+const t=await r.text();const m=t.match(/版本 v([0-9.]+)/);
+if(m&&m[1]!=='1.1.0'){el.innerHTML='有新版 v'+m[1]+'，<a href="https://github.com/ya-shua/network-command-handbook" target="_blank">点这里去仓库下载最新版</a>，或双击更新脚本拉取。';}
+else el.textContent='已是最新版 v1.1.0。';}
+catch(e){el.textContent='检查失败，多半是没开加速器连不上 GitHub。离线看不受影响。';}}
+</script>
 </body></html>
