@@ -287,7 +287,7 @@ ip nat inside source list 1 interface gigabitEthernet0/1 overload
 <p>第 5 题：①接口 IP 写了网段地址 <code>.0</code>，要写具体 IP 如 <code>12.1.1.1</code>；②接口被 <code>shutdown</code> 关了，要 <code>undo shutdown</code>；③区域写了 1，邻居是 0，要改成 <code>area 0</code>；④反掩码写成了正掩码 <code>255.255.255.0</code>，要写 <code>0.0.0.255</code>；⑤ID 和 R2 重了，要改成不重复的。</p>
 </details></section>
 <script>function show(n){document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===n));document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i===n));window.scrollTo(0,0)}async function checkUpdate(){const el=document.getElementById('upd');el.textContent='正在检查…';
-try{const r=await fetch('https://raw.githubusercontent.com/ya-shua/network-command-handbook/main/network-handbook.html?t='+Date.now());
+try{const r=await fetch('https://raw.githubusercontent.com/ya-shua/network-command-handbook/main/browser.html?t='+Date.now());
 const t=await r.text();const m=t.match(/版本 v([0-9.]+)/);
 if(m&&m[1]!=='1.1.0'){el.innerHTML='有新版 v'+m[1]+'，<a href="https://github.com/ya-shua/network-command-handbook" target="_blank">点这里去仓库下载最新版</a>，或双击更新脚本拉取。';}
 else el.textContent='已是最新版 v1.1.0。';}
