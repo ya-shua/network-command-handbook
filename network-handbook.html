@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网络命令手册</title><style>
+body{font-family:"Microsoft YaHei",sans-serif;max-width:900px;margin:0 auto;padding:16px;line-height:1.7;color:#222;background:#fafafa}
+.tabs{position:sticky;top:0;background:#fafafa;padding:10px 0;display:flex;gap:8px}
+.tab{padding:8px 18px;border:1px solid #bbb;border-radius:20px;background:#fff;cursor:pointer;font-size:16px}
+.tab.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.page{display:none}.page.active{display:block}
+pre{background:#1e293b;color:#e2e8f0;padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.6}
+code{background:#e8eef7;padding:1px 5px;border-radius:4px;font-family:Consolas,monospace}
+h2{border-bottom:2px solid #2563eb;padding-bottom:4px;margin-top:32px}
+details{background:#fff3cd;padding:10px;border-radius:8px}
+</style></head><body><div class="tabs"><button class="tab active" onclick="show(0)">eNSP 命令</button><button class="tab" onclick="show(1)">PT 命令</button><button class="tab" onclick="show(2)">课后习题</button></div><section class="page active"><h1>eNSP 基础命令（简单版）</h1>
+<p>记住：命令后面空一格，再跟参数。记不住就敲 <code>?</code> 看提示，按 <code>Tab</code> 补全。</p>
+<h2>进出和改名</h2>
+<pre>system-view        进系统视图：&lt;Huawei&gt; 变成 [Huawei]
+quit               退回上一层
+return             直接退回最外层 &lt;Huawei&gt;
+sysname R1         改名字，后面跟新名字
+save               保存配置，在 &lt;Huawei&gt; 里敲</pre>
+<h2>文件操作</h2>
+<pre>pwd                看自己现在在哪个目录
+dir                看当前目录有哪些文件
+cd 目录名           进目录，后面跟目录名；cd .. 是回上一级
+mkdir 目录名        新建目录，后面跟你想起的名字
+rmdir 目录名        删空目录，后面跟要删的目录名（里面有文件删不掉）
+more test.txt      看文件内容，后面跟文件名
+
+copy 旧文件 新位置    复制。例：copy test.txt 目录名/test.txt
+move 旧文件 新位置    移动。例：move test.txt 目录名/test.txt
+rename 旧名 新名      改名。例：rename test.txt test2.txt
+delete test.txt       删文件，进回收站
+undelete test.txt     从回收站恢复文件
+dir /all              连回收站里删掉的文件一起看
+reset recycle-bin     清空回收站，删掉的文件再也恢复不了</pre>
+<p>一句话：<strong>copy / move / rename 都是先旧后新。</strong></p>
+<p>组合操作不用分三步，后面的新位置写新名字，一条就搞定：</p>
+<pre>copy test.txt 目录名/new.txt    复制过去 + 改名，原文件还在
+move test.txt 目录名/new.txt    移过去 + 改名，原位置没了</pre>
+<h2>常用查看命令</h2>
+<p>排障先敲这几个，看状态而不是乱改：</p>
+<pre>display version                  看设备型号和系统版本
+display interface brief          看所有接口开没开、通没通
+display ip interface brief       看接口 IP 和状态
+display ip routing-table         看路由表，包会往哪走
+display arp                      看 IP 对应的 MAC 地址
+display mac-address              看交换机学到了哪些 MAC
+display vlan                     看有哪些 VLAN、接口在哪个 VLAN
+display current-configuration    看全部配置
+display this                     只看当前这一层的配置
+ping 对方IP                       测通不通
+tracert 对方IP                    看包经过了哪些设备，卡在哪一跳</pre>
+<h2>配 IP 和测试</h2>
+<pre>interface GigabitEthernet0/0/0   进接口，后面跟接口名
+ip address 192.168.1.1 24        配 IP，后面跟 IP 和掩码（24 就是 255.255.255.0）
+shutdown                         关闭接口
+undo shutdown                    打开接口
+undo ip address                  撤销刚才配的 IP（undo + 原命令 = 撤销）
+display ip interface brief       看接口 IP 和开关状态
+display current-configuration    看全部配置
+display this                     只看当前这一层的配置
+ping 192.168.1.2                 测通不通，后面跟对方 IP
+tracert 192.168.1.2              看包经过了哪些设备
+undo terminal monitor            关掉屏幕上乱弹的日志，在 &lt;Huawei&gt; 里敲</pre>
+<h2>静态路由</h2>
+<p>在系统视图 <code>[AR1]</code> 里敲：</p>
+<pre>ip route-static 目标网段/IP 掩码 下一跳地址
+                └─要去哪  └─多大范围  └─先交给谁（邻居接口的 IP）
+例：ip route-static 23.1.1.0 24 12.1.1.2
+    意思：去 23.1.1.0/24 这个网段，先交给 12.1.1.2
+undo ip route-static 23.1.1.0 24 12.1.1.2   撤销这条，后面参数照抄
+display ip routing-table                     看路由表
+ip route-static 0.0.0.0 0 下一跳地址          默认路由：不认识的网段全交给它</pre>
+<p>注意：去和回都要配。AR1 配了去 AR3 的，AR3 还要配回 AR1 的，不然 ping 发得出去回不来。</p>
+<p>路由表里一个接口出现三条，是系统自动拆的：</p>
+<pre>12.1.1.0/24     网段地址，代表整个网段
+12.1.1.1/32     本机接口地址，/32 就是精确到这一台
+12.1.1.255/32   广播地址，发到这里全网段都收到</pre>
+<h2>OSPF</h2>
+<p>先配环回口，当这台路由器的身份证：</p>
+<pre>interface LoopBack 0        进环回口，后面跟编号
+ip address 1.1.1.1 32       配环回地址，/32 就是精确到这一个</pre>
+<p>再开 OSPF，声明哪些接口参加：</p>
+<pre>ospf 1 router-id 1.1.1.1    开 OSPF。1 是进程号（只在本机有效），后面跟身份证 ID
+area 0                      进区域 0，后面跟区域号
+network 12.1.1.0 0.0.0.255 声明网段。前面是网段/IP，后面是反掩码
+network 1.1.1.1 0.0.0.0     环回口也要声明，反掩码写四个 0
+display ospf peer           看邻居建好没有，状态 Full 就是成了
+display ip routing-table    看学到的路由，协议写 OSPF 的就是它学来的</pre>
+<p>记住四件事：</p>
+<ul>
+<li>进程号不用跟邻居一样，R1 写 <code>ospf 1</code>、R2 写 <code>ospf 2</code> 也能当邻居。</li>
+<li>ID 必须每台唯一，R1 用 1.1.1.1、R2 用 2.2.2.2，不能重。</li>
+<li>区域号一条线两边必须一样。</li>
+<li><code>network</code> 是匹配规则：反掩码里 0 是必须一样，255 是随便。所以 <code>12.1.1.0 0.0.0.255</code> 就是前三段是 12.1.1 的接口都参加；写接口 IP 也行，效果一样，写网段更标准。</li>
+</ul>
+<p>OSPF 开着以后每 10 秒发一次 Hello 报平安，40 秒没收到邻居的 Hello 就判定对方掉线；路由变了马上通知，不用等。</p>
+<h2>交换机 VLAN</h2>
+<p>在系统视图里建 VLAN，再进接口分配：</p>
+<pre>vlan 10                          建一个 VLAN，后面跟编号
+vlan batch 10 20 30              一次建多个，后面跟一串编号
+interface GigabitEthernet0/0/1   进接口，后面跟接口名
+port link-type access            设成 access 口，接电脑用的
+port default vlan 10             把这个口放进 VLAN 10，后面跟编号
+port link-type trunk             设成 trunk 口，交换机之间互联用的
+port trunk allow-pass vlan 10 20 放行 VLAN 10 和 20，后面跟编号
+port trunk allow-pass vlan all   放行所有 VLAN
+display vlan                     看 VLAN 和接口分配对不对</pre>
+<p>记住：access 口只属于一个 VLAN，trunk 口能同时走多个 VLAN。</p>
+<h2>DHCP 自动分 IP</h2>
+<pre>dhcp enable                      先打开 DHCP 功能，在系统视图敲
+ip pool pool1                    建地址池，后面跟池子名字（自己起）
+network 192.168.1.0 mask 24      池子里分哪个网段，后面跟网段和掩码
+gateway-list 192.168.1.1         发给电脑的网关，后面跟网关 IP
+dns-list 8.8.8.8                 发给电脑的 DNS，后面跟 DNS 地址
+quit                             退出地址池
+interface GigabitEthernet0/0/0   进接电脑的接口
+dhcp select global               让这个接口用上面那个地址池分 IP
+display ip pool                  看地址池分出去多少、还剩多少</pre>
+<h2>ACL 和 NAT（学到再看）</h2>
+<p>ACL 是门禁名单，决定谁能过、谁不能过：</p>
+<pre>acl 2000                                    建名单，后面跟编号
+rule 5 permit source 192.168.1.0 0.0.0.255  允许这个网段/IP，后面跟网段/IP和反掩码
+rule 10 deny source 192.168.2.0 0.0.0.255   禁止这个网段/IP
+quit                                        退出名单
+interface GigabitEthernet0/0/0              进要管的接口
+traffic-filter inbound acl 2000             把名单挂在接口上，inbound 是管进来的</pre>
+<p>NAT 是让内网一堆电脑共用一个外网 IP 上网：</p>
+<pre>acl 2000                         先建名单，圈出哪些内网网段能上网
+rule 5 permit source 192.168.1.0 0.0.0.255
+quit
+interface GigabitEthernet0/0/1   进外网口（接运营商那个）
+nat outbound 2000                开 NAT，后面跟名单编号</pre></section><section class="page"><h1>PT 基础命令（简单版）</h1>
+<p>思科命令，跟 eNSP 华为版一一对应，顺序一样。记不住就敲 <code>?</code> 看提示，按 <code>Tab</code> 补全。</p>
+<p>记住：PT 里掩码必须写点分形式 <code>255.255.255.0</code>，不能只写 <code>24</code>；撤销命令前面加 <code>no</code>，对应华为的 <code>undo</code>。</p>
+<h2>进出和改名</h2>
+<pre>enable                 进特权模式：Router&gt; 变成 Router#
+configure terminal     进全局配置：Router# 变成 Router(config)#
+exit                   退回上一层
+end                    直接退回 Router#
+hostname R1            改名字，后面跟新名字
+write                  保存配置，在 Router# 里敲</pre>
+<h2>常用查看命令</h2>
+<p>排障先敲这几个，看状态而不是乱改：</p>
+<pre>show version                 看设备型号和系统版本
+show ip interface brief      看接口 IP 和开关状态
+show interfaces status       看交换机接口通没通、在哪个 VLAN
+show ip route                看路由表，包会往哪走
+show arp                     看 IP 对应的 MAC 地址
+show mac address-table       看交换机学到了哪些 MAC
+show vlan brief              看有哪些 VLAN、接口在哪个 VLAN
+show running-config          看当前全部配置
+show startup-config          看保存的启动配置
+ping 对方IP                   测通不通
+traceroute 对方IP             看包经过了哪些设备，卡在哪一跳</pre>
+<h2>配 IP 和测试</h2>
+<pre>interface gigabitEthernet0/0       进接口，后面跟接口名
+ip address 192.168.1.1 255.255.255.0   配 IP，后面跟 IP 和掩码（必须点分）
+no shutdown                        打开接口（思科接口默认是关的）
+shutdown                           关闭接口
+no ip address                      撤销刚才配的 IP（no + 原命令 = 撤销）
+description 接财务部                给接口写备注，后面跟说明文字
+ping 192.168.1.2                   测通不通，后面跟对方 IP
+traceroute 192.168.1.2             看包经过了哪些设备
+logging synchronous                日志别打断你敲的命令，在配置模式敲</pre>
+<h2>静态路由</h2>
+<p>在全局配置 <code>Router(config)#</code> 里敲：</p>
+<pre>ip route 目标网段/IP 掩码 下一跳地址
+         └─要去哪    └─多大范围  └─先交给谁（邻居接口的 IP）
+例：ip route 23.1.1.0 255.255.255.0 12.1.1.2
+    意思：去 23.1.1.0/24 这个网段，先交给 12.1.1.2
+no ip route 23.1.1.0 255.255.255.0 12.1.1.2   撤销这条，后面参数照抄
+show ip route                                 看路由表
+ip route 0.0.0.0 0.0.0.0 下一跳地址            默认路由：不认识的网段全交给它</pre>
+<p>注意：去和回都要配。R1 配了去 R3 的，R3 还要配回 R1 的，不然 ping 发得出去回不来。</p>
+<h2>OSPF</h2>
+<p>先配环回口，当这台路由器的身份证：</p>
+<pre>interface loopback0                 进环回口，后面跟编号
+ip address 1.1.1.1 255.255.255.255  配环回地址，掩码四个 255</pre>
+<p>再开 OSPF，声明哪些接口参加：</p>
+<pre>router ospf 1                       开 OSPF，1 是进程号（只在本机有效）
+router-id 1.1.1.1                   设身份证 ID，后面跟环回地址
+network 12.1.1.0 0.0.0.255 area 0   声明网段/IP，后面跟反掩码和区域号
+network 1.1.1.1 0.0.0.0 area 0      环回口也要声明，反掩码写四个 0
+show ip ospf neighbor               看邻居建好没有，状态 FULL 就是成了
+show ip route                       看学到的路由，前面标 O 的就是 OSPF 学来的</pre>
+<p>记住四件事，跟华为版一样：</p>
+<ul>
+<li>进程号不用跟邻居一样，R1 写 <code>router ospf 1</code>、R2 写 <code>router ospf 2</code> 也能当邻居。</li>
+<li>ID 必须每台唯一，R1 用 1.1.1.1、R2 用 2.2.2.2，不能重。</li>
+<li>区域号一条线两边必须一样。</li>
+<li><code>network</code> 是匹配规则：反掩码里 0 是必须一样，255 是随便。所以 <code>12.1.1.0 0.0.0.255</code> 就是前三段是 12.1.1 的接口都参加；写接口 IP 也行，效果一样，写网段更标准。</li>
+</ul>
+<p>OSPF 开着以后每 10 秒发一次 Hello 报平安，40 秒没收到邻居的 Hello 就判定对方掉线；路由变了马上通知，不用等。</p>
+<h2>交换机 VLAN</h2>
+<p>在全局配置里建 VLAN，再进接口分配：</p>
+<pre>vlan 10                            建一个 VLAN，后面跟编号
+name 财务部                         给 VLAN 起名字，后面跟名字
+interface gigabitEthernet0/1       进接口，后面跟接口名
+switchport mode access             设成 access 口，接电脑用的
+switchport access vlan 10          把这个口放进 VLAN 10，后面跟编号
+switchport mode trunk              设成 trunk 口，交换机之间互联用的
+switchport trunk allowed vlan 10,20   放行 VLAN 10 和 20，后面跟编号
+switchport trunk allowed vlan all     放行所有 VLAN
+show vlan brief                    看 VLAN 和接口分配对不对</pre>
+<p>记住：access 口只属于一个 VLAN，trunk 口能同时走多个 VLAN。</p>
+<h2>DHCP 自动分 IP</h2>
+<pre>service dhcp                       先打开 DHCP 功能
+ip dhcp pool pool1                 建地址池，后面跟池子名字（自己起）
+network 192.168.1.0 255.255.255.0  池子里分哪个网段，后面跟网段和掩码
+default-router 192.168.1.1         发给电脑的网关，后面跟网关 IP
+dns-server 8.8.8.8                 发给电脑的 DNS，后面跟 DNS 地址
+exit                               退出地址池
+show ip dhcp binding               看地址分给了谁</pre>
+<p>电脑那边在接口上敲 <code>ip address dhcp</code> 就是自动拿 IP。</p>
+<h2>ACL 和 NAT（学到再看）</h2>
+<p>ACL 是门禁名单，决定谁能过、谁不能过：</p>
+<pre>access-list 1 permit 192.168.1.0 0.0.0.255   允许这个网段/IP，后面跟网段/IP和反掩码
+access-list 1 deny 192.168.2.0 0.0.0.255     禁止这个网段/IP
+interface gigabitEthernet0/0                 进要管的接口
+ip access-group 1 in                         把名单挂在接口上，in 是管进来的</pre>
+<p>NAT 是让内网一堆电脑共用一个外网 IP 上网：</p>
+<pre>access-list 1 permit 192.168.1.0 0.0.0.255   先建名单，圈出哪些内网网段能上网
+interface gigabitEthernet0/0                 进内网口
+ip nat inside                                标记这是内网口
+interface gigabitEthernet0/1                 进外网口（接运营商那个）
+ip nat outside                               标记这是外网口
+ip nat inside source list 1 interface gigabitEthernet0/1 overload
+                                             开 NAT，名单 1 的网段共用外网口 IP</pre></section><section class="page"><h1>eNSP 课后习题（第 1 套）</h1>
+<p>按你学过的顺序出：文件操作 → 配 IP → 静态路由 → OSPF → 排障。</p>
+<p>规矩：先自己敲，卡住再翻命令文件；答案在最后，做完再对。每题都有验收标准，达不到就是没做完。</p>
+<h2>第 1 题：文件操作</h2>
+<p>在一台路由器上完成：</p>
+<ul>
+<li>新建目录 <code>backup</code></li>
+<li>把配置文件复制一份进 <code>backup</code>，改名叫 <code>r1.txt</code>（一条命令搞定）</li>
+<li>删掉 <code>backup</code> 里的 <code>r1.txt</code>，再把它恢复回来</li>
+<li>看回收站里有什么</li>
+</ul>
+<p>验收：<code>dir</code> 能看到 <code>backup</code> 目录，进目录能看到 <code>r1.txt</code>。</p>
+<h2>第 2 题：改名、配 IP、ping 通</h2>
+<p>拓扑：R1 —— R2，一根线连起来。</p>
+<ul>
+<li>R1 改名叫 <code>R1</code>，R2 改名叫 <code>R2</code></li>
+<li>R1 接口配 <code>12.1.1.1/24</code>，R2 接口配 <code>12.1.1.2/24</code>，接口都要打开</li>
+<li>R1 ping R2</li>
+<li>两台都保存配置</li>
+<li>用查看命令确认接口 IP 和状态</li>
+</ul>
+<p>验收：ping 通，<code>display ip interface brief</code> 显示接口 up、IP 正确；重启设备后配置还在。</p>
+<h2>第 3 题：静态路由 + 默认路由</h2>
+<p>拓扑：R1 —— R2 —— R3。</p>
+<p>网段：R1-R2 用 <code>12.1.1.0/24</code>，R2-R3 用 <code>23.1.1.0/24</code>。</p>
+<p>每台配环回口：R1 是 <code>1.1.1.1/32</code>，R2 是 <code>2.2.2.2/32</code>，R3 是 <code>3.3.3.3/32</code>。</p>
+<ul>
+<li>只用静态路由，让 R1 能 ping 通 R3 的环回 <code>3.3.3.3</code>（去和回都要配）</li>
+<li>删掉 R1 上那条静态路由，改用默认路由，重新 ping 通</li>
+<li>说说：R1 用默认路由时，它知道 R3 在哪吗？包是谁帮它送到的？</li>
+</ul>
+<p>验收：两种配法都能 ping 通；<code>display ip routing-table</code> 里能指出哪条是你配的。</p>
+<h2>第 4 题：OSPF</h2>
+<p>拓扑同第 3 题，删掉所有静态/默认路由，改用 OSPF：</p>
+<ul>
+<li>三台都开 OSPF，区域都用 0，ID 分别用各自的环回地址</li>
+<li>声明所有网段，环回口也要声明</li>
+<li>等邻居建好，R1 ping R3 的环回</li>
+<li>故意把 R2 的进程号改成 2，其他不动，看邻居还在不在；再把 R2 的 ID 改成和 R1 一样，看会发生什么。试完改回来</li>
+</ul>
+<p>验收：<code>display ospf peer</code> 状态 Full，ping 通；第 4 步两个现象能说出为什么。</p>
+<h2>第 5 题：找错</h2>
+<p>下面这段配置有 5 处错误，找出来并说怎么改：</p>
+<pre>[R1] interface GigabitEthernet0/0/0
+[R1-GigabitEthernet0/0/0] ip address 12.1.1.0 24
+[R1-GigabitEthernet0/0/0] shutdown
+[R1] ospf 1 router-id 1.1.1.1
+[R1-ospf-1] area 1
+[R1-ospf-1-area-0.0.0.1] network 12.1.1.0 255.255.255.0</pre>
+<p>提示：邻居 R2 的区域是 0，ID 也是 1.1.1.1。</p>
+<p>验收：5 处全找对，改法说清。</p>
+<hr>
+<details>
+<summary>答案（做完再点开）</summary>
+<p>第 1 题：<code>mkdir backup</code> → <code>copy vrpcfg.zip backup/r1.txt</code>（配置文件名以 <code>dir</code> 看到的为准）→ 进目录 <code>delete r1.txt</code> → <code>undelete r1.txt</code> → <code>dir /all</code> 看回收站。</p>
+<p>第 2 题：<code>sysname R1</code>；进接口 <code>ip address 12.1.1.1 24</code>，<code>undo shutdown</code>；<code>ping 12.1.1.2</code>；退回 <code>&lt;R1&gt;</code> 敲 <code>save</code>。</p>
+<p>第 3 题：R1 配 <code>ip route-static 3.3.3.3 32 12.1.1.2</code>，R2 配去 <code>1.1.1.1/32</code> 和 <code>3.3.3.3/32</code> 的两条，R3 配 <code>ip route-static 1.1.1.1 32 23.1.1.2</code>。默认路由：R1 改成 <code>ip route-static 0.0.0.0 0 12.1.1.2</code>。R1 不知道 R3 在哪，它把不认识的包全交给 R2，是 R2 查自己的路由表送到的。</p>
+<p>第 4 题：<code>ospf 1 router-id 1.1.1.1</code> → <code>area 0</code> → <code>network 12.1.1.0 0.0.0.255</code>、<code>network 1.1.1.1 0.0.0.0</code>，其余两台照此。进程号改 2 邻居不受影响（进程号只在本机有效）；ID 和 R1 一样邻居建不起来或反复震荡（ID 必须唯一）。</p>
+<p>第 5 题：①接口 IP 写了网段地址 <code>.0</code>，要写具体 IP 如 <code>12.1.1.1</code>；②接口被 <code>shutdown</code> 关了，要 <code>undo shutdown</code>；③区域写了 1，邻居是 0，要改成 <code>area 0</code>；④反掩码写成了正掩码 <code>255.255.255.0</code>，要写 <code>0.0.0.255</code>；⑤ID 和 R2 重了，要改成不重复的。</p>
+</details></section>
+<script>function show(n){document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===n));document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i===n));window.scrollTo(0,0)}</script>
+</body></html>
